@@ -1,179 +1,144 @@
-# Backend Structure Document
+# 2lus-coffe Backend Structure Document
 
-This document outlines the backend architecture, hosting, and infrastructure for the **codeguide-starter** project. It uses plain language so anyone can understand how the backend is set up and how it supports the application.
+This document outlines the backend setup for the 2lus-coffe starter kit. It is written in everyday language to ensure anyone—technical or not—can understand how the backend is organized, hosted, and maintained.
 
 ## 1. Backend Architecture
 
-- **Framework and Design Pattern**
-  - We use **Next.js API Routes** to handle all server-side logic. These routes live alongside the frontend code in the same repository, making development and deployment simpler.
-  - The backend follows a **layered pattern**:
-    1. **API Layer**: Receives requests (login, registration, data fetch).  
-    2. **Service Layer**: Contains the core business logic (user validation, password hashing).  
-    3. **Data Access Layer**: Talks to the database via a simple ORM (e.g., Prisma or TypeORM).
+**Overall Design**
+The backend lives inside the Next.js 13+ App Router. All server logic—authentication, database queries, sessions—runs in Next.js API routes. This keeps frontend and backend together in one codebase while still separating concerns.
 
-- **Scalability**
-  - Stateless API routes can scale horizontally—new instances can spin up on demand.  
-  - We can add caching or a message queue (e.g., Redis or RabbitMQ) without changing the core code.
+**Key Patterns and Frameworks**
+- File-based routing (Next.js App Router) for both pages and API endpoints
+- Modular folder structure: `app/(auth)` for auth pages, `app/api` for server logic
+- Type-safe database interactions via Drizzle ORM
+- Authentication and session management by better-auth
+- Containerization with Docker and `docker-compose` for consistency across environments
 
-- **Maintainability**
-  - Code for each feature is grouped by route (authentication, dashboard).  
-  - A service layer separates complex logic from request handling.
+**Scalability, Maintainability, Performance**
+- **Scalability:** You can run multiple container instances behind a load balancer. The database is separate (PostgreSQL), so you can scale the app servers independently.
+- **Maintainability:** Code is organized by feature (auth, dashboard, database). TypeScript and ESLint/Prettier enforce consistency.
+- **Performance:** Next.js Server Components reduce client bundle sizes. Drizzle ORM is lightweight and only runs necessary queries.
 
-- **Performance**
-  - Lightweight Node.js handlers keep response times low.  
-  - Future use of database connection pooling and Redis for caching repeated queries.
+**Backend Tech Stack**
+- Node.js (runtime)
+- Next.js 13+ (App Router)
+- TypeScript
+- better-auth (authentication)
+- Drizzle ORM & Drizzle Kit (database and migrations)
+- PostgreSQL (relational database)
+- Docker & docker-compose (containerization)
+- ESLint & Prettier (code quality)
 
 ## 2. Database Management
 
-- **Database Choice**
-  - We recommend **PostgreSQL** for structured data and reliable transactions.  
-  - In-memory caching can be added later with **Redis** for session tokens or frequently read data.
+**Database Type & System**
+- Relational database (SQL)
+- PostgreSQL
 
-- **Data Storage and Access**
-  - Use an ORM like **Prisma** or **TypeORM** to map JavaScript/TypeScript objects to database tables.
-  - Connection pooling ensures efficient use of database connections under load.
-  - Migrations track schema changes over time, keeping development, staging, and production in sync.
+**How Data Is Structured & Stored**
+- Users, sessions, and related tables are defined via Drizzle ORM schema files.
+- Migrations (schema changes) are managed by Drizzle Kit, ensuring that local, staging, and production databases stay in sync.
 
-- **Data Practices**
-  - Passwords are never stored in plain text—they are salted and hashed with **bcrypt** before saving.
-  - All outgoing data is typed and validated to prevent malformed records.
+**Data Access & Practices**
+- All queries go through Drizzle ORM for type safety and protection against SQL injection.
+- Connection pooling is handled by the underlying PostgreSQL client.
+- Environment variables (`DATABASE_URL`) keep credentials out of code.
 
 ## 3. Database Schema
 
-### Human-Readable Format
+Below is an example of the main tables (in SQL). These are defined in `db/schema/auth.ts` via Drizzle, but shown here in plain SQL for clarity:
 
-- **Users**
-  - **id**: Unique identifier  
-  - **email**: User’s email address (unique)  
-  - **password_hash**: Securely hashed password  
-  - **created_at**: Account creation timestamp
-
-- **Sessions**
-  - **id**: Unique session record  
-  - **user_id**: Links to a user  
-  - **token**: Random string for authentication  
-  - **expires_at**: When the token stops working  
-  - **created_at**: When the session was created
-
-- **DashboardItems** *(optional for dynamic data)*
-  - **id**: Unique record  
-  - **title**: Item title  
-  - **content**: Item details  
-  - **created_at**: When the item was added
-
-### SQL Schema (PostgreSQL)
+Users table:
 ```sql
--- Users table
 CREATE TABLE users (
   id SERIAL PRIMARY KEY,
   email VARCHAR(255) UNIQUE NOT NULL,
-  password_hash VARCHAR(255) NOT NULL,
-  created_at TIMESTAMPTZ DEFAULT now()
+  password_hash TEXT NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
+```
 
--- Sessions table
+Sessions table:
+```sql
 CREATE TABLE sessions (
   id SERIAL PRIMARY KEY,
-  user_id INT REFERENCES users(id) ON DELETE CASCADE,
-  token VARCHAR(255) UNIQUE NOT NULL,
-  expires_at TIMESTAMPTZ NOT NULL,
-  created_at TIMESTAMPTZ DEFAULT now()
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  session_token VARCHAR(255) UNIQUE NOT NULL,
+  expires_at TIMESTAMP WITH TIME ZONE NOT NULL
 );
+```
 
--- Dashboard items table
-CREATE TABLE dashboard_items (
-  id SERIAL PRIMARY KEY,
-  title TEXT NOT NULL,
-  content TEXT,
-  created_at TIMESTAMPTZ DEFAULT now()
-);
-```  
+These tables store credentials and active sessions. You can extend them (e.g., add `email_verified`, `role`, or other business fields) by updating the Drizzle schema and running a new migration.
 
 ## 4. API Design and Endpoints
 
-- **Approach**: We follow a **RESTful** style, grouping related endpoints under `/api` directories.
+The project uses RESTful API routes provided by Next.js. Each endpoint lives under `app/api`.
 
-- **Key Endpoints**
-  - `POST /api/auth/register`  
-    • Accepts `{ email, password }`  
-    • Creates a new user and issues a session token  
-  - `POST /api/auth/login`  
-    • Accepts `{ email, password }`  
-    • Verifies credentials and returns a session token  
-  - `POST /api/auth/logout`  
-    • Invalidates the session token on the server  
-  - `GET /api/dashboard/data`  
-    • Requires a valid session  
-    • Returns user-specific data or dashboard items  
+**Key Endpoints**
+- **Authentication:** `POST /api/auth/sign-up`
+  - Creates a new user account (hashes password, stores user).
+- **Authentication:** `POST /api/auth/sign-in`
+  - Verifies credentials, creates a session cookie.
+- **Protected Data (future):** `GET /api/dashboard/data`
+  - Intended to fetch coffee-related metrics for the dashboard.
 
-- **Communication**
-  - Frontend sends JSON requests; backend replies with JSON and appropriate HTTP status codes.  
-  - Protected routes check for a valid session token (in cookies or Authorization header).
+**How Communication Works**
+1. Frontend form submits to an API route.
+2. The API route uses better-auth (configured in `lib/auth.ts`) to handle logic.
+3. Drizzle ORM reads/writes to PostgreSQL.
+4. A session cookie is set on successful login, restricting access to `/dashboard` pages.
 
 ## 5. Hosting Solutions
 
-- **Cloud Provider**:  
-  - **Vercel** (recommended) offers seamless Next.js deployments, auto-scaling, and built-in CDN.  
-  - Alternatively, **Netlify** or any Node.js-capable host will work.
+**Local Development**
+- Docker Compose spins up two containers: the Next.js app and PostgreSQL.
+- A `.env` file provides database URL, authentication secrets.
 
-- **Benefits**
-  - **Reliability**: Global servers and failover across regions.  
-  - **Scalability**: Auto-scale serverless functions based on traffic.  
-  - **Cost-Effectiveness**: Pay-per-use model means low cost for small projects.
+**Production Options**
+- **Vercel:** Deploys the Next.js app with zero-config, built-in CDN, auto-scaling.
+- **Container Platforms:** AWS ECS / DigitalOcean App Platform / Google Cloud Run can run your Docker image directly.
+- **Managed Database:** Use services like AWS RDS, Railway, or ElephantSQL for PostgreSQL.
+
+**Benefits**
+- **Reliability:** Managed services guarantee high uptime.
+- **Scalability:** App servers and database instances can scale independently.
+- **Cost-effectiveness:** Pay as you go with managed clouds, or run small VMs for low cost.
 
 ## 6. Infrastructure Components
 
-- **Load Balancer**
-  - Provided by the hosting platform—distributes API requests across function instances.
+- **Load Balancer:** (In production) Routes traffic to multiple container instances to distribute load.
+- **Content Delivery Network (CDN):** Vercel’s built-in CDN or Cloudflare for static assets and images, reducing latency.
+- **Caching:** Next.js built-in caching strategies; optional layer in front of API (e.g., Redis) for heavy queries.
+- **Reverse Proxy (optional):** Nginx or Traefik in front of containers for SSL termination and path-based routing.
 
-- **CDN (Content Delivery Network)**
-  - Vercel’s global edge network caches static assets (CSS, JS, images) for faster page loads.
-
-- **Caching**
-  - **Redis** (optional) for session storage or caching dashboard queries to reduce database load.
-
-- **Object Storage**
-  - For file uploads or backups, integrate with AWS S3 or similar services.
-
-- **Message Queue**
-  - In future, use **RabbitMQ** or **Kafka** for background tasks (e.g., email notifications).
+All pieces work together to yield fast responses, fault tolerance, and a consistent experience worldwide.
 
 ## 7. Security Measures
 
-- **Authentication & Authorization**
-  - Passwords hashed with **bcrypt** and salted.  
-  - Session tokens stored in secure, HttpOnly cookies or Authorization headers.  
-  - Protected endpoints verify tokens before proceeding.
-
-- **Data Encryption**
-  - **HTTPS/TLS** encrypts data in transit.  
-  - Database connections use SSL to encrypt data between the app and the database.
-
-- **Input Validation**
-  - Every incoming request is validated (e.g., valid email format, password length) to prevent SQL injection or other attacks.
-
-- **Web Security Best Practices**
-  - Enable **CORS** policies to limit allowed origins.  
-  - Use **CSRF tokens** or same-site cookies to prevent cross-site requests.  
-  - Set secure headers with **Helmet** or a similar middleware.
+- **Authentication & Sessions:** better-auth handles password hashing (bcrypt) and secure, HTTP-Only cookies.
+- **Data Encryption:** Use HTTPS in production; the database URL can include SSL options.
+- **Environment Variables:** Secrets (JWT keys, DB credentials) live in `.env` or secret managers.
+- **Input Validation:** Drizzle ORM’s parameterized queries prevent SQL injection; `react-hook-form` helps validate on the frontend.
+- **Access Control:** Protected routes in Next.js verify session cookie before rendering.
+- **Further Recommendations:**
+  - Rate limit login endpoints.
+  - Implement CSRF protection for state-changing requests.
+  - Enforce strong password rules and optional two-factor authentication.
 
 ## 8. Monitoring and Maintenance
 
-- **Performance Monitoring**
-  - Integrate **Sentry** or **LogRocket** for real-time crash reporting and performance tracing.  
-  - Use Vercel’s built-in analytics to track request latencies and error rates.
-
-- **Logging**
-  - Structured logs (JSON) for all API requests and errors, shipped to a log management service like **Datadog** or **Logflare**.
-
-- **Health Checks**
-  - Define a `/health` endpoint that returns a 200 status if the service is up and the database is reachable.
-
-- **Maintenance Strategies**
-  - Automated migrations run on deploy to keep the database schema up to date.  
-  - Scheduled dependency audits and security scans (e.g., `npm audit`).
-  - Regular backups of the database (daily or weekly depending on usage).
+- **Logging:** Use a server-side logger (e.g., Pino or Winston) to capture request logs and errors.
+- **Error Tracking:** Integrate Sentry or a similar service for real-time alerts on crashes.
+- **Metrics & Health Checks:** Use Prometheus/Grafana or New Relic to monitor CPU, memory, database connections.
+- **Automatic Backups:** Schedule nightly dumps of the PostgreSQL database.
+- **Dependency Updates:** Use Dependabot or Renovate to stay on top of security patches.
 
 ## 9. Conclusion and Overall Backend Summary
 
-The backend for **codeguide-starter** is built on Next.js API Routes and Node.js, paired with PostgreSQL for data and optional Redis for caching. It follows a clear layered architecture that keeps code easy to maintain and extend. With RESTful endpoints for authentication and data, secure practices like password hashing and HTTPS, and hosting on Vercel for scalability and global performance, this setup meets the project’s goals for a fast, secure, and developer-friendly foundation. Future enhancements—such as background job queues, advanced monitoring, or richer data models—can be added without disrupting the core structure.
+The 2lus-coffe backend is a clean, modern setup that:
+- Uses Next.js API routes for a unified full-stack experience
+- Leverages better-auth and Drizzle ORM for secure, type-safe data handling
+- Runs in containers for consistent development and easy deployment
+- Can be hosted on Vercel or any container platform with a managed PostgreSQL database
+
+This structure supports fast feature development, scales with your user base, and maintains high security and performance. It provides a solid foundation—simply add your business logic, expand tables, and connect real data to turn the starter kit into a full coffee-business application.
