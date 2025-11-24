@@ -1,117 +1,121 @@
-# Project Requirements Document: codeguide-starter
-
----
+# Project Requirements Document (PRD) for 2lus-coffe
 
 ## 1. Project Overview
 
-The **codeguide-starter** project is a boilerplate web application that provides a ready-made foundation for any web project requiring secure user authentication and a post-login dashboard. It sets up the common building blocks—sign-up and sign-in pages, API routes to handle registration and login, and a simple dashboard interface driven by static data. By delivering this skeleton, it accelerates development time and ensures best practices are in place from day one.
+“2lus-coffe” is a full-stack web application starter template designed for coffee-related businesses. It leverages Next.js 13+ (App Router) for a modular front end, `better-auth` for secure user authentication, Drizzle ORM with PostgreSQL for type-safe data persistence, and a modern responsive UI built on `shadcn/ui` and Tailwind CSS. Dockerization is included out of the box to simplify local development and streamline deployment.
 
-This starter kit is being built to solve the friction developers face when setting up repeated common tasks: credential handling, session management, page routing, and theming. Key objectives include: 1) delivering a fully working authentication flow (registration & login), 2) providing a gated dashboard area upon successful login, 3) establishing a clear, maintainable project structure using Next.js and TypeScript, and 4) demonstrating a clean theming approach with global and section-specific CSS. Success is measured by having an end-to-end login journey in under 200 lines of code and zero runtime type errors.
-
----
+The template is built to accelerate feature development by providing a battle-tested foundation: user sign-up/sign-in flows, protected dashboards, theming with dark mode, and preconfigured linting/formatting tools. Success is measured by how quickly a development team can add dynamic business logic (e.g., coffee metrics, orders, user profiles) without worrying about basic setup or security gaps.
 
 ## 2. In-Scope vs. Out-of-Scope
 
-### In-Scope (Version 1)
-- User registration (sign-up) form with validation
-- User login (sign-in) form with validation
-- Next.js API routes under `/api/auth/route.ts` handling:
-  - Credential validation
-  - Password hashing (e.g., bcrypt)
-  - Session creation or JWT issuance
-- Protected dashboard pages under `/dashboard`:
-  - `layout.tsx` wrapping dashboard content
-  - `page.tsx` rendering static data from `data.json`
-- Global application layout in `/app/layout.tsx`
-- Basic styling via `globals.css` and `dashboard/theme.css`
-- TypeScript strict mode enabled
+**In-Scope (Version 1.0)**
+- Next.js 13 App Router setup with file-system routing
+- User authentication (sign-up, sign-in, session management) via `better-auth`
+- Protected dashboard layout (header, sidebar, main content)
+- Responsive UI components from `shadcn/ui` styled with Tailwind CSS
+- Dark mode toggle using `next-themes`
+- PostgreSQL integration via Drizzle ORM and Drizzle Kit migrations
+- Docker and `docker-compose` configuration for app + database
+- ESLint and Prettier configurations for code consistency
+- Utility functions (`cn`, theme hooks) and TypeScript types
 
-### Out-of-Scope (Later Phases)
-- Integration with a real database (PostgreSQL, MongoDB, etc.)
-- Advanced authentication flows (password reset, email verification, MFA)
-- Role-based access control (RBAC)
-- Multi-tenant or white-label theming
-- Unit, integration, or end-to-end testing suites
-- CI/CD pipeline and production deployment scripts
-
----
+**Out-of-Scope (Later Phases)**
+- Dynamic dashboard data fetched from the database (currently uses static JSON)
+- Password reset / “Forgot Password” flow
+- Email verification on sign-up
+- OAuth or social login integrations
+- Automated testing (unit, integration, E2E)
+- CI/CD pipelines (e.g., GitHub Actions) and production deployment scripts beyond Docker
+- Advanced performance optimizations (caching, image CDN)
 
 ## 3. User Flow
 
-A new visitor lands on the root URL and sees a welcome page with options to **Sign Up** or **Sign In**. If they choose Sign Up, they fill in their email, password, and hit “Create Account.” The form submits to `/api/auth/route.ts`, which hashes the password, creates a new user session or token, and redirects them to the dashboard. If any input is invalid, an inline error message explains the issue (e.g., “Password too short”).
+A new user lands on the application’s home page and clicks “Sign Up.” They are taken to `/sign-up`, where the form fields are built with `react-hook-form` and custom `shadcn/ui` inputs. After entering an email and password and submitting, the form calls the Next.js API route at `/api/auth/[...all]`, which uses `better-auth` to create a new user and session. Upon successful registration, the user is redirected to the protected `/dashboard` route.
 
-Once authenticated, the user is taken to the `/dashboard` route. Here they see a sidebar or header defined by `dashboard/layout.tsx`, and the main panel pulls in static data from `data.json`. They can log out (if that control is present), but otherwise their entire session is managed by server-side cookies or tokens. Returning users go directly to Sign In, submit credentials, and upon success they land back on `/dashboard`. Any unauthorized access to `/dashboard` redirects back to Sign In.
-
----
+Once authenticated, the dashboard layout renders a top header and a sidebar navigation component. In the main content area, the user sees cards and tables (currently powered by static `data.json`) summarizing coffee metrics. They can toggle dark mode via a switch, navigate between dashboard sections (e.g., Orders, Settings), and log out via a button that invalidates their session and redirects them back to the sign-in page.
 
 ## 4. Core Features
 
-- **Sign-Up Page (`/app/sign-up/page.tsx`)**: Form fields for email & password, client-side validation, POST to `/api/auth`.
-- **Sign-In Page (`/app/sign-in/page.tsx`)**: Form fields for email & password, client-side validation, POST to `/api/auth`.
-- **Authentication API (`/app/api/auth/route.ts`)**: Handles both registration and login based on HTTP method, integrates password hashing (bcrypt) and session or JWT logic.
-- **Global Layout (`/app/layout.tsx` + `globals.css`)**: Shared header, footer, and CSS resets across all pages.
-- **Dashboard Layout (`/app/dashboard/layout.tsx` + `dashboard/theme.css`)**: Sidebar or top nav for authenticated flows, section-specific styling.
-- **Dashboard Page (`/app/dashboard/page.tsx`)**: Reads `data.json`, renders it as cards or tables.
-- **Static Data Source (`/app/dashboard/data.json`)**: Example dataset to demo dynamic rendering.
-- **TypeScript Configuration**: `tsconfig.json` with strict mode and path aliases (if any).
-
----
+- **User Authentication**: Sign-up, sign-in, session cookies, secure password hashing via `better-auth`.  
+- **Protected Routes**: Dashboard and any future pages behind authentication checks.  
+- **Responsive UI & Theming**: `shadcn/ui` components with Tailwind CSS; light/dark mode toggler.  
+- **Dashboard Layout**: Header, sidebar navigation, content area for business metrics.  
+- **Form Handling**: Validation and state management with `react-hook-form`.  
+- **Database Layer**: Drizzle ORM for type-safe queries; PostgreSQL for storage; Drizzle Kit migrations.  
+- **API Routes**: Next.js API endpoints under `app/api` to handle auth and future data operations.  
+- **Dockerization**: `Dockerfile` and `docker-compose.yaml` configure app and PostgreSQL services.  
+- **Developer Tooling**: ESLint, Prettier, TypeScript, and environment variable management (`.env.example`).
 
 ## 5. Tech Stack & Tools
 
-- **Framework**: Next.js (App Router) for file-based routing, SSR/SSG, and API routes.
-- **Language**: TypeScript for type safety.
-- **UI Library**: React 18 for component-based UI.
-- **Styling**: Plain CSS via `globals.css` (global reset) and `theme.css` (sectional styling). Can easily migrate to CSS Modules or Tailwind in the future.
-- **Backend**: Node.js runtime provided by Next.js API routes.
-- **Password Hashing**: bcrypt (npm package).
-- **Session/JWT**: NextAuth.js or custom JWT logic (to be decided in implementation).
-- **IDE & Dev Tools**: VS Code with ESLint, Prettier extensions. Optionally, Cursor.ai for AI-assisted coding.
+Frontend:
+- Next.js 13+ (App Router)
+- React 18
+- TypeScript
+- Tailwind CSS
+- shadcn/ui (Radix UI primitives)
+- react-hook-form
+- next-themes
 
----
+Backend:
+- Next.js API Routes
+- better-auth for authentication
+- PostgreSQL
+- Drizzle ORM & Drizzle Kit for migrations
+
+Infrastructure & DevOps:
+- Docker & docker-compose
+- ESLint & Prettier
+- `.env` for environment variables
+- Node.js v16+ runtime
+
+IDE & Plugins (suggested):
+- VS Code with ESLint, Prettier, and Tailwind CSS IntelliSense extensions
 
 ## 6. Non-Functional Requirements
 
-- **Performance**: Initial page load under 200 ms on a standard broadband connection. API responses under 300 ms.
-- **Security**:
-  - HTTPS only in production.
-  - Proper CORS, CSRF protection for API routes.
-  - Secure password storage (bcrypt with salt).
-  - No credentials or secrets checked into version control.
-- **Scalability**: Structure must support adding database integration, caching layers, and advanced auth flows without rewiring core app.
-- **Usability**: Forms should give real-time feedback on invalid input. Layout must be responsive (mobile > 320 px).
-- **Maintainability**: Code must adhere to TypeScript strict mode. Linting & formatting enforced by ESLint/Prettier.
+Performance:
+- API response time under 200ms for auth endpoints
+- Initial dashboard load under 2 seconds on a 4G connection
 
----
+Security:
+- HTTPS enforced in production
+- Secure, HTTP-only cookies for sessions
+- Validation on client and server to prevent XSS/SQL injection
+- OWASP Top 10 compliance (basic measures)
+
+Usability:
+- Responsive design for mobile, tablet, desktop
+- Accessible (ARIA roles, keyboard navigation)
+- Clear error messages on form validation failures
+
+Maintainability:
+- Consistent code style via ESLint/Prettier
+- TypeScript for type safety
+- Modular directory structure for discoverability
 
 ## 7. Constraints & Assumptions
 
-- **No Database**: Dashboard uses only `data.json`; real database integration is deferred.
-- **Node Version**: Requires Node.js >= 14.
-- **Next.js Version**: Built on Next.js 13+ App Router.
-- **Authentication**: Assumes availability of bcrypt or NextAuth.js at implementation time.
-- **Hosting**: Targets serverless or Node.js-capable hosting (e.g., Vercel, Netlify).
-- **Browser Support**: Modern evergreen browsers; no IE11 support required.
-
----
+- Assumes Node.js v16+ and Docker installed on developer machines.
+- Requires environment variables: `DATABASE_URL`, `AUTH_SECRET`, etc., provided via `.env`.
+- Relies on Drizzle ORM, which assumes PostgreSQL 12+.
+- Assumes users will customize static dashboard data into real queries in future phases.
+- No external AI or third-party analytics integrations in V1.
 
 ## 8. Known Issues & Potential Pitfalls
 
-- **Static Data Limitation**: `data.json` is only for demo. A real API or database will be needed to avoid stale data.
-  *Mitigation*: Define a clear interface for data fetching so swapping to a live endpoint is trivial.
+- **Static Dashboard Data**: Currently uses `app/dashboard/data.json`. Developers must replace this with a real API route and database query to serve dynamic content.
+- **Migration Conflicts**: Drizzle Kit migrations can fail if schema files are modified without generating new migration scripts. Always run `drizzle-kit generate` after schema updates.
+- **Auth Rate Limiting**: `better-auth` does not include rate limiting out of the box. Consider adding middleware to throttle repeated login attempts.
+- **Container Port Collisions**: Docker Compose uses default ports (3000, 5432). If in use locally, ports must be remapped.
+- **Tailwind Purge**: Unused CSS may not be purged if component paths aren’t included in `tailwind.config.ts`. Ensure all JSX/TSX paths are specified.
 
-- **Global CSS Conflicts**: Using global styles can lead to unintended overrides.
-  *Mitigation*: Plan to migrate to CSS Modules or utility-first CSS in Phase 2.
-
-- **API Route Ambiguity**: Single `/api/auth/route.ts` handling both sign-up and sign-in could get complex.
-  *Mitigation*: Clearly branch on HTTP method (`POST /register` vs. `POST /login`) or split into separate files.
-
-- **Lack of Testing**: No test suite means regressions can slip in.
-  *Mitigation*: Build a minimal Jest + React Testing Library setup in an early iteration.
-
-- **Error Handling Gaps**: Client and server must handle edge cases (network failures, malformed input).
-  *Mitigation*: Define a standard error response schema and show user-friendly messages.
+**Mitigation Guidelines**:
+- Replace static JSON early with `GET /api/dashboard/data` fetching real data.
+- Add centralized error-handling middleware in API routes.
+- Document migration and Docker port instructions in `README.md`.
+- Incorporate rate-limiting libraries (e.g., `express-rate-limit`) into custom middleware for API routes.
+- Update Tailwind config whenever new file paths are added.
 
 ---
-
-This PRD should serve as the single source of truth for the AI model or any developer generating the next set of technical documents: Tech Stack Doc, Frontend Guidelines, Backend Structure, App Flow, File Structure, and IDE Rules. It contains all functional and non-functional requirements with no ambiguity, enabling seamless downstream development.
+This PRD provides a clear, unambiguous blueprint for the AI model to generate subsequent technical documents (Tech Stack Document, Frontend Guidelines, Backend Structure, etc.) without guesswork.

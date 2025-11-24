@@ -1,90 +1,173 @@
-# Tech Stack Document
+# Tech Stack Document for 2lus-coffe
 
-This document explains the key technologies chosen for the **codeguide-starter** project. It’s written in everyday language so anyone—technical or not—can understand why each tool was picked and how it supports the application.
+This document explains, in everyday language, the technology choices behind the “2lus-coffe” full-stack starter template. It’s designed so that anyone—technical or not—can understand why each tool or service was chosen and how they work together to build a solid, scalable web application.
 
-## 1. Frontend Technologies
-The frontend is everything the user sees and interacts with. For this project, we’ve used:
+---
 
-- **Next.js (App Router)**
-  - A React framework that makes page routing, server-side rendering, and API routes very simple.
-  - Enhances user experience by pre-rendering pages on the server or at build time, leading to faster initial load.
-- **React 18**
-  - The underlying library for building user interfaces with reusable components.
-  - Provides a smooth, interactive experience thanks to its virtual DOM and modern hooks.
+## Frontend Technologies
+
+Our frontend (what users see and interact with) uses modern tools to deliver a fast, responsive, and polished experience:
+
+- **Next.js 13+ (App Router)**
+  - A React-based framework that handles page routing, server-side rendering (SSR), and static site generation (SSG) automatically based on folder structure.
+  - Helps pages load quickly and improves search engine visibility.
+
+- **React**
+  - A popular JavaScript library for building user interfaces in a modular way using components.
+  - Encourages reusable pieces of UI (buttons, forms, cards, etc.).
+
+- **shadcn/ui + Radix UI primitives**
+  - A collection of pre-built, accessible components (dialogs, menus, tables) that come unstyled.
+  - Radix UI ensures accessibility best practices; shadcn/ui applies Tailwind styling on top.
+
+- **Tailwind CSS**
+  - A utility-first CSS framework that provides small, composable classes (e.g., `bg-blue-500`, `p-4`) to style elements.
+  - Speeds up design work and keeps styling consistent.
+
+- **react-hook-form**
+  - Manages form state, validation, and submission in an efficient, lightweight way.
+  - Improves form performance by minimizing re-renders.
+
+- **next-themes**
+  - Handles light/dark mode toggling effortlessly.
+  - Automatically persists user’s theme preference.
+
 - **TypeScript**
-  - A superset of JavaScript that adds types (labels for data).
-  - Helps catch errors early during development and makes the code easier to maintain.
-- **CSS (globals.css & theme.css)**
-  - **globals.css** applies base styles (fonts, colors, resets) across the entire app.
-  - **dashboard/theme.css** defines the look and feel specific to the dashboard area.
-  - This separation keeps styles organized and avoids accidental style conflicts.
+  - A superset of JavaScript that adds types (e.g., string, number) to catch errors early.
+  - Enhances developer confidence and reduces runtime bugs.
 
-By combining these tools, we have a clear structure (Next.js folders for pages and layouts), safer code (TypeScript), and flexible styling with vanilla CSS.
+**How this enhances user experience:**
+- **Speed**: Server-side rendering and pre-rendering with Next.js make pages load faster.
+- **Consistency**: Tailwind and shadcn/ui ensure a unified look and feel.
+- **Accessibility**: Radix UI components follow best practices for keyboard and screen-reader support.
+- **Theming**: Built-in dark mode improves comfort for users in low-light settings.
 
-## 2. Backend Technologies
-The backend handles data, user accounts, and the logic behind the scenes. Our choices here are:
+---
+
+## Backend Technologies
+
+Our backend (the server side that handles data, logic, and security) combines reliable, type-safe tools:
 
 - **Next.js API Routes**
-  - Allows us to write server-side code (`route.ts` files) alongside our frontend in the same project.
-  - Runs on Node.js, so we can handle requests like sign-up, sign-in, and data fetching in one place.
-- **Node.js Runtime**
-  - The JavaScript environment on the server that executes our API routes.
-- **bcrypt** (npm package)
-  - A library for hashing passwords securely before storing them.
-  - Ensures that even if someone got access to our data, raw passwords aren’t visible.
-- **(Optional) NextAuth.js or JWT**
-  - While this starter kit shows a custom authentication flow, it can easily integrate services like NextAuth.js for email-based login or JWT (JSON Web Tokens) for stateless sessions.
+  - Built-in endpoints where we write server-side logic (e.g., sign-in, sign-up).
+  - Eliminates need for a separate server framework.
 
-These components work together to receive user credentials, verify or store them securely, manage sessions or tokens, and deliver protected data back to the frontend.
+- **better-auth**
+  - Manages user authentication, including password hashing, session creation, and cookie handling.
+  - Integrates directly in Next.js API routes for a seamless developer experience.
 
-## 3. Infrastructure and Deployment
-Infrastructure covers where and how we host the app, as well as how changes get delivered:
+- **PostgreSQL**
+  - A powerful, open-source relational database to store user accounts, sessions, and future data (e.g., coffee orders).
 
-- **Git & GitHub**
-  - Version control system (Git) and remote hosting (GitHub) keep track of all code changes and allow team collaboration.
-- **Vercel (or Netlify)**
-  - A popular hosting service optimized for Next.js, with one-click deployments and global content delivery.
-  - Automatically rebuilds and deploys the site whenever code is pushed to the main branch.
-- **GitHub Actions (CI/CD)**
-  - Automates tasks like linting (ESLint), formatting (Prettier), and running any tests you add.
-  - Ensures that only clean, tested code goes live.
+- **Drizzle ORM + Drizzle Kit**
+  - A type-safe Object-Relational Mapper (ORM) that lets us interact with PostgreSQL as if it were native TypeScript objects.
+  - Drizzle Kit handles database schema migrations automatically, ensuring everyone’s database is in sync.
 
-Together, these tools provide a reliable, scalable setup where every code change is tested and deployed quickly, with minimal manual work.
+- **TypeScript** (also on the backend)
+  - Ensures API logic, database queries, and authentication code are all type-checked.
 
-## 4. Third-Party Integrations
-While this starter kit is minimal by design, it already includes or can easily add:
+**How these components work together:**
+1. A user submits a sign-in form (frontend).
+2. The form data is sent to a Next.js API route.
+3. `better-auth` checks credentials against the PostgreSQL database via Drizzle ORM.
+4. On success, a secure session is created and stored in a cookie.
+5. Protected pages (like the dashboard) verify that session before rendering data.
 
-- **bcrypt**
-  - For secure password hashing (included as an npm dependency).
-- **NextAuth.js** (optional)
-  - A full-featured authentication library supporting email/password, OAuth, and more.
-- **Sentry or LogRocket** (optional)
-  - For real-time error tracking and performance monitoring in production.
+---
 
-These integrations help extend the app’s capabilities without building every feature from scratch.
+## Infrastructure and Deployment
 
-## 5. Security and Performance Considerations
-We’ve baked in several measures to keep users safe and the app running smoothly:
+To keep development and deployment smooth and predictable, we rely on containers and standard tools:
 
-Security:
-- Passwords are never stored in plain text—bcrypt hashes them with a random salt.
-- API routes can implement CSRF protection and input validation to block malicious requests.
-- Session tokens or cookies are marked secure and HttpOnly to prevent theft via JavaScript.
+- **Docker & docker-compose**
+  - Encapsulate the application and its PostgreSQL database in containers.
+  - Ensures that "it works on my machine" really means it works everywhere the containers run.
+  - Simplifies onboarding: one command (`docker-compose up`) gets everything running locally.
 
-Performance:
-- Server-side rendering (SSR) and static site generation (SSG) in Next.js deliver pages faster.
-- Code splitting and lazy-loaded components ensure users only download what they need.
-- Global CSS and theme files are small and cached by the browser for quick repeat visits.
+- **Git & GitHub (Version Control)**
+  - Tracks code changes, enables collaboration, and provides a history of who changed what and when.
 
-These strategies work together to give users a fast, secure experience every time.
+- **CI/CD (Continuous Integration / Continuous Deployment)**
+  - While the starter kit doesn’t include a specific pipeline, it’s designed to plug into services like GitHub Actions, GitLab CI, or Vercel.
+  - Automates testing, building, and deploying so you can deliver updates safely and quickly.
 
-## 6. Conclusion and Overall Tech Stack Summary
-In building **codeguide-starter**, we chose technologies that:
+- **ESLint & Prettier**
+  - ESLint checks code for potential errors and enforces style rules.
+  - Prettier automatically formats code, keeping style consistent across the team.
 
-- Align with modern web standards (Next.js, React, TypeScript).
-- Provide a clear, file-based project structure for rapid onboarding.
-- Offer built-in support for server-side rendering, API routes, and static assets.
-- Emphasize security through password hashing, session management, and safe defaults.
-- Enable easy scaling and future enhancements via modular code and optional integrations.
+- **Environment Variables (.env)**
+  - Sensitive data (database URL, authentication secrets) live in environment variables.
+  - The `.env.example` file shows which variables are needed without exposing real values.
 
-This stack strikes a balance between simplicity for newcomers and flexibility for experienced teams. It accelerates development of a secure authentication flow and a polished dashboard, while leaving room to plug in databases, test suites, and advanced features as the project grows.
+**Benefits to reliability and scalability:**
+- **Consistency**: Docker ensures all environments (development, staging, production) match.
+- **Quality**: Linters and formatters catch issues before they become bugs.
+- **Speed**: CI/CD automates repetitive tasks, so deployments are fast and reliable.
+
+---
+
+## Third-Party Integrations
+
+Currently, the starter kit focuses on core functionality without external services, but it’s structured to add them easily:
+
+- **better-auth** (Authentication)
+  - Already covers user sign-up/in, session management.
+
+- **Potential future integrations:**
+  - **Payment Processors** (e.g., Stripe) for online orders.
+  - **Analytics Tools** (e.g., Google Analytics, Plausible) to track user behavior.
+  - **Email Services** (e.g., SendGrid) for things like password resets.
+
+**How they enhance functionality:**
+- Payments let customers buy coffee online.
+- Analytics help you understand and improve the user journey.
+- Email services keep communication secure and reliable.
+
+---
+
+## Security and Performance Considerations
+
+We’ve built in several safeguards and optimizations to protect users and keep things running smoothly:
+
+- **Authentication Security**
+  - Passwords are hashed before storage.
+  - Sessions use secure, HTTP-only cookies to prevent JavaScript access.
+  - Environment variables keep secrets out of version control.
+
+- **Data Protection**
+  - PostgreSQL is configured to require authentication.
+  - Drizzle’s parameterized queries prevent SQL injection.
+
+- **Access Control**
+  - Protected routes (dashboard) check for a valid session before serving data.
+
+- **Performance Optimizations**
+  - Next.js SSR/SSG reduces time-to-first-byte (TTFB).
+  - Docker container images can be built with multi-stage builds to keep them small.
+  - Tailwind’s "purge" feature removes unused CSS in production bundles.
+  - React-hook-form avoids excessive re-rendering on forms.
+
+- **Future Enhancements**
+  - **Caching**: Add Redis or in-memory caching for frequently read data.
+  - **Rate Limiting**: Protect authentication endpoints from brute-force attacks.
+  - **Monitoring & Logging**: Use tools like Sentry or Datadog for real-time error tracking and performance metrics.
+
+---
+
+## Conclusion and Overall Tech Stack Summary
+
+**Recap of our core choices:**
+
+- Frontend: Next.js 13+, React, shadcn/ui, Tailwind CSS, react-hook-form, next-themes, TypeScript
+- Backend: Next.js API Routes, better-auth, PostgreSQL, Drizzle ORM & Drizzle Kit, TypeScript
+- Infrastructure: Docker & docker-compose, Git & GitHub, ESLint & Prettier, environment variables
+- Security & Performance: hashed passwords, secure cookies, parameterized queries, SSR/SSG, CSS purging
+
+These technologies were chosen to:
+
+- **Speed up development** with a ready-made boilerplate.
+- **Ensure reliability** through type safety, containerization, and best practices.
+- **Deliver a polished user experience** with responsive UI, theming, and accessibility.
+- **Lay a solid foundation** that can grow with your coffee business—whether you add payments, advanced analytics, or more complex dashboards.
+
+With this stack, "2lus-coffe" is more than just a template; it’s a springboard for a secure, scalable, and beautiful web application that can serve coffee lovers everywhere.
